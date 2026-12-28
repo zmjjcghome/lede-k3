@@ -31,7 +31,7 @@ env:
 #  UPLOAD_BIN_DIR: false
 #  UPLOAD_FIRMWARE: false
   UPLOAD_COWTRANSFER: false
-  UPLOAD_WETRANSFER: true
+  UPLOAD_WETRANSFER: false
   UPLOAD_ARTIFACT: false
   SSH_ACTIONS: false
   KERNEL_TEST: false
@@ -49,7 +49,8 @@ jobs:
 
     name: Build OpenWrt firmware
 
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
+    #ubuntu-22.04 latest ubuntu-24.04 ubuntu-26.04
 
     #if: github.event.repository.owner.id == github.event.sender.id
     steps:
@@ -57,23 +58,38 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v3
         with:
-          ref: main
+          ref: op-kernel-newest
 
       - name: Space cleanup
         env:
           DEBIAN_FRONTEND: noninteractive
         run: |
-          docker rmi `docker images -q`
-          #sudo -E apt-get -y purge azure-cli ghc* zulu* hhvm llvm* firefox google* dotnet* powershell openjdk* mysql* php* android*
-          sudo rm -rf /usr/share/dotnet /etc/mysql /etc/php /etc/apt/sources.list.d
+          #docker rmi $(docker images -q)
+          ##sudo -E apt-get -y purge azure-cli ghc* zulu* hhvm llvm* firefox google* dotnet* powershell openjdk* mysql* php* android*
+          #sudo rm -rf /usr/share/dotnet /etc/mysql /etc/php /etc/apt/sources.list.d
           sudo -E apt-get update
           sudo -E apt-get -y install build-essential asciidoc binutils bzip2 gawk gettext git libncurses5-dev libz-dev patch python3 unzip zlib1g-dev lib32gcc-s1 libc6-dev-i386 subversion flex uglifyjs gcc-multilib g++-multilib p7zip p7zip-full msmtp libssl-dev texinfo libglib2.0-dev xmlto qemu-utils upx libelf-dev autoconf automake libtool autopoint device-tree-compiler antlr3 gperf swig
+          sudo -E apt search "iconv"
+          sudo -E apt-get -y install libiconv-hook-dev libc6-dev
           sudo -E apt-get -y autoremove --purge
           sudo -E apt-get clean
           sudo rm -rf /usr/share/dotnet
           sudo rm -rf /opt/ghc
           sudo rm -rf "/usr/local/share/boost"
           sudo rm -rf "$AGENT_TOOLSDIRECTORY"
+          
+      - name: 释放Ubuntu磁盘空间
+        uses: endersonmenezes/free-disk-space@v2
+        with:
+          remove_android: true
+          remove_dotnet: true
+          remove_haskell: true
+          remove_tool_cache: true
+          remove_swap: true
+          remove_packages: "azure-cli google-cloud-cli microsoft-edge-stable google-chrome-stable firefox postgresql* temurin-* *llvm* mysql* dotnet-sdk-*"
+          remove_packages_one_command: true
+          remove_folders: "/usr/share/swift /usr/share/miniconda /usr/share/az* /usr/share/glade* /usr/local/lib/node_modules /usr/local/share/chromium /usr/local/share/powershell"
+          testing: false
         
       - name: Clone source code
         run: |
@@ -113,166 +129,10 @@ jobs:
           cd lede
           ./scripts/feeds update -a
           #./scripts/feeds install -a
-          rm -rf ./feeds/routing/batman-adv
-          cp -rf ../routing/batman-adv ./feeds/routing/
-          ls -l
-          cd ./feeds/routing
-          #git checkout 160eae1216c166153f1c0d303f41f33ca0032c2c
-          ls -l ./batman-adv/patches/
-          #######fix umdns start#######
-          #ubus_call_umdns()=ubus.c@1385 Failed to look up test object for umdns
-          ##package/network/services/umdns/files下的umdns.json和umdns.init
-          cd ../../
-          cp ../openwrt/package/network/services/umdns/files/umdns.json ./package/network/services/umdns/files/umdns.json
-          cp ../openwrt/package/network/services/umdns/files/umdns.init ./package/network/services/umdns/files/umdns.init
-          #######fix umdns end#######
           
       - name: kernel test
         if: env.KERNEL_TEST == 'true'
         run: |
-          #git clone https://github.com/openwrt/openwrt
-          #cp -rf ./openwrt/target/linux/bcm53xx/config-5.10 ./lede/target/linux/bcm53xx/
-          #sed -i 's#ioremap_nocache#ioremap#g' ./lede/target/linux/generic/hack-5.10/773-bgmac-add-srab-switch.patch
-          #cp -rf ./openwrt/target/linux/generic/hack-5.10/*add-srab-switch.patch ./lede/target/linux/generic/hack-5.10/
-          #sed -i 's#DEVICE_VENDOR := PHICOMM#\nDEVICE_DTS := bcm47094-phicomm-k3\n  DEVICE_VENDOR := PHICOMM#g' ./lede/target/linux/bcm53xx/image/Makefile
-          
-          #rm -rf ./lede/target/linux/bcm53xx/patches-5.10/*
-          #cp -rn ./openwrt/target/linux/bcm53xx/patches-5.10/* ./lede/target/linux/bcm53xx/patches-5.10/
-          
-          #cp -rf ./openwrt/target/linux/bcm53xx/patches-5.10/304-ARM-dts-BCM5301X-Specify-switch-ports-for-remaining-.patch ./lede/target/linux/bcm53xx/patches-5.10/
-          #cp -rn ./openwrt/target/linux/generic/backport-5.10/* ./lede/target/linux/generic/backport-5.10/
-          #cp -rn ./openwrt/target/linux/generic/hack-5.10/* ./lede/target/linux/generic/hack-5.10/
-          #cp -rn ./openwrt/target/linux/generic/pending-5.10/* ./lede/target/linux/generic/pending-5.10/
-          
-          #sed -i 's#CONFIG_LINUX_5_4#CONFIG_LINUX_5_10#g' ./config-k3
-          #sed -i 's#CONFIG_KERNEL_BLK_DEV_BSG=y#CONFIG_KERNEL_BLK_DEV_BSG=y\nCONFIG_BLK_DEV_BSG=y\nCONFIG_BLK_DEV_BSGLIB=y\nCONFIG_BLK_DEV_BSG_COMMON=y#g' ./config-k3
-          cd lede
-          sed -i 's#KERNEL_PATCHVER:=5.4#KERNEL_PATCHVER:=5.15#g' ./target/linux/bcm53xx/Makefile
-          
-          #sed -i 's#KERNEL_PATCHVER:=5.4#KERNEL_PATCHVER:=5.10#g' ./target/linux/bcm53xx/Makefile
-          #sed -i 's/TARGET_DEVICES/#TARGET_DEVICES/g' ./target/linux/bcm53xx/image/Makefile
-          #sed -i 's/#TARGET_DEVICES += phicomm_k3/TARGET_DEVICES += phicomm_k3/g' ./target/linux/bcm53xx/image/Makefile
-          #cat ./target/linux/bcm53xx/Makefile
-          ./scripts/feeds update -a
-          #./scripts/feeds install -a
-          ls -l
-
-      - name: kernel op test
-        if: env.KERNEL_OP_TEST == 'true'
-        run: |
-          git clone https://github.com/openwrt/openwrt
-          git clone https://github.com/openwrt/packages
-          cd openwrt
-          git checkout openwrt-23.05
-          cd ../packages
-          git checkout openwrt-23.05
-          cd ..
-          cp -rf config-k3-op config-k3
-
-          cd lede
-
-          ./scripts/feeds update -a
-
-          cd ..
-          mkdir openwrt/package/lean
-          cp -rf ./lede/package/lean ./openwrt/package/
-          ###fix openwrt main branch drop packages/net/shadowsocks-libev  start
-          ##cp -rf ./lede/package/libs/pcre ./openwrt/package/libs/  
-          ##rm -rf ./openwrt/package/libs/mbedtls
-          ##cp -rf ./lede/package/libs/mbedtls ./openwrt/package/libs/
-          
-          #cp -arf packages/net/shadowsocks-libev/ openwrt/package/lean/
-          #openwrt/feeds/packages/net/
-          #cp ./999-fix-MBEDTLS_CIPHER_MODE_CFB.patch openwrt/package/lean/shadowsocks-libev/patches
-          #openwrt/feeds/packages/net/shadowsocks-libev/patches
-          ###fix openwrt main branch drop packages/net/shadowsocks-libev  end
-          
-          #cp -arf lede/package/lean/default-settings openwrt/package/lean/
-          cp -arf lede/feeds/luci/applications/luci-app-adbyby-plus/ openwrt/package/lean/
-          cp -arf lede/feeds/luci/applications/luci-app-vlmcsd/ openwrt/package/lean/
-          cp -arf lede/feeds/luci/applications/luci-app-easymesh openwrt/package/lean/
-          #cp -arf lede/feeds/luci/applications/luci-app-turboacc/ openwrt/package/lean/
-          ls -l openwrt/package/lean/
-          sed -i 's/include ..\/..\/luci.mk/include $(TOPDIR)\/feeds\/luci\/luci.mk/g' openwrt/package/lean/luci-app-adbyby-plus/Makefile
-          sed -i 's/include ..\/..\/luci.mk/include $(TOPDIR)\/feeds\/luci\/luci.mk/g' openwrt/package/lean/luci-app-vlmcsd/Makefile
-          sed -i 's/include ..\/..\/luci.mk/include $(TOPDIR)\/feeds\/luci\/luci.mk/g' openwrt/package/lean/luci-app-easymesh/Makefile
-          #sed -i 's/include ..\/..\/luci.mk/include $(TOPDIR)\/feeds\/luci\/luci.mk/g' openwrt/package/lean/luci-app-turboacc/Makefile
-
-          ##  add turboacc
-          cd openwrt
-          ##### other turboacc start
-          curl -sSL https://raw.githubusercontent.com/chenmozhijin/turboacc/luci/add_turboacc.sh -o add_turboacc.sh && bash add_turboacc.sh
-          cd ..
-          rm -rf ./openwrt/package/lean/shortcut-fe
-          ##### other turboacc end
-          
-          ##### lede turboacc start
-          #ls -l openwrt/target/linux/generic/hack-5.15/9*
-          #cp lede/target/linux/generic/hack-5.15/952-add-net-conntrack-events-support-multiple-registrant.patch openwrt/target/linux/generic/hack-5.15/952-add-net-conntrack-events-support-multiple-registrant.patch
-          #cp lede/target/linux/generic/hack-5.15/953-net-patch-linux-kernel-to-support-shortcut-fe.patch openwrt/target/linux/generic/hack-5.15/953-net-patch-linux-kernel-to-support-shortcut-fe.patch
-          
-          #cp -rf ./lede/target/linux/generic/hack-5.15/98* ./openwrt/target/linux/generic/hack-5.15/
-          #ls -l openwrt/target/linux/generic/hack-5.15/9*
-          #cp -rf ./lede/target/linux/generic/pending-5.15/613-netfilter_optional_tcp_window_check.patch ./openwrt/target/linux/generic/pending-5.15
-          ##### lede turboacc end
-          echo 'CONFIG_DEFAULT_luci-app-turboacc=y' >> ./config-k3
-          echo 'CONFIG_PACKAGE_luci-app-turboacc_INCLUDE_SHORTCUT_FE=y' >> ./config-k3
-          echo 'CONFIG_PACKAGE_luci-app-turboacc_INCLUDE_BBR_CCA=y' >> ./config-k3
-          echo 'CONFIG_PACKAGE_kmod-ipt-conntrack=y' >> ./config-k3
-          echo 'CONFIG_PACKAGE_kmod-ipt-conntrack-extra=y' >> ./config-k3
-          echo 'CONFIG_PACKAGE_kmod-ipt-conntrack-label=y' >> ./config-k3
-          #############
-          cp -arf lede/package/lean/adbyby/ openwrt/package/lean/
-          cp -arf lede/feeds/packages/net/vlmcsd/ openwrt/package/lean/
-          
-          #网易云音乐
-          git clone https://github.com/UnblockNeteaseMusic/luci-app-unblockneteasemusic
-          echo "--------------1"
-          cp -arf luci-app-unblockneteasemusic openwrt/package/lean/
-          echo "--------------2"
-          sed -i 's/dnsmasq/dnsmasq-full/g' openwrt/include/target.mk
-          echo "--------------3"
-          cp -rf ./lede/package/lean/ucl ./openwrt/tools/
-          cp -rf ./lede/package/lean/upx ./openwrt/tools/
-          #sed -i 's#sstrip#sstrip ucl upx#g' ./openwrt/tools/Makefile
-          #sed -i 's#$(curdir)/bison/compile := $(curdir)/flex/compile#$(curdir)/upx/compile := $(curdir)/ucl/compile\n$(curdir)/bison/compile := $(curdir)/flex/compile#g' ./openwrt/tools/Makefile
-          #cat ./openwrt/tools/Makefile | grep upx
-          echo "--------------4"
-          #cp -rf ./lede/target/linux/generic/hack-5.15/95* ./openwrt/target/linux/generic/hack-5.15/
-          #cp -rf ./lede/target/linux/generic/hack-5.15/98* ./openwrt/target/linux/generic/hack-5.15/
-          #cp -rf ./lede/target/linux/generic/hack-5.15/601* ./openwrt/target/linux/generic/hack-5.15/
-          
-          #cp ./lede/target/linux/generic/hack-5.10/95* ./openwrt/target/linux/generic/hack-5.10/
-          #cp ./lede/target/linux/generic/hack-5.15/95* ./openwrt/target/linux/generic/hack-5.15/
-          echo "--------------5"
-          mv lede baklede
-          mv openwrt lede
-          #rm -rf ./lede/package/lean/shortcut-fe
-          #sed -i 's/.*-sfe/#/g' ./config-k3
-          #sed -i 's/.*shortcut-fe/#/g' ./config-k3
-          #sed -i 's/.*CONFIG_PACKAGE_kmod-scsi/#/g' ./config-k3
-          #sed -i 's#CONFIG_PACKAGE_ipv6helper=y#CONFIG_PACKAGE_ipv6helper=m#g' ./config-k3
-          #sed -i 's#CONFIG_PACKAGE_autocore-arm=y#CONFIG_PACKAGE_autocore-arm=m#g' ./config-k3
-          #sed -i 's#CONFIG_PACKAGE_default-settings=y#CONFIG_PACKAGE_default-settings=m#g' ./config-k3
-          echo 'CONFIG_PACKAGE_my-op-default-settings=y' >> ./config-k3
-          sed -i 's/.*k3screenctrll/#/g' ./config-k3
-          sed -i 's/.*v2ray/#replaced-v2ray/g' ./config-k3
-          sed -i 's/.*V2ray/#replaced-V2ray/g' ./config-k3
-
-          #cat config-k3 |grep sfe
-          #cat config-k3 |grep short
-          #rm ./lede/target/linux/bcm53xx/patches-5.10/*
-          #cp ./openwrt/target/linux/bcm53xx/patches-5.10/* ./lede/target/linux/bcm53xx/patches-5.10/
-          #cp ./openwrt/target/linux/generic/backport-5.10/*v5.13* ./lede/target/linux/generic/backport-5.10/
-          #cp ./openwrt/target/linux/bcm53xx/config-5.10 ./lede/target/linux/bcm53xx/
-          
-          #rm ./lede/target/linux/generic/pending-5.15/110*
-          cd lede
-          #sed -i 's#KERNEL_PATCHVER:=5.10#KERNEL_PATCHVER:=5.15#g' ./target/linux/bcm53xx/Makefile
-          
-          ./scripts/feeds update -a
-          #./scripts/feeds install -a
-          
           ls -l
 
       - name: ONLY_K3
@@ -301,7 +161,7 @@ jobs:
           rm -f ./.config*
           cp -rf ../zmjjcg package/
           ./scripts/feeds install -a
-          cp ../config-k3 ./.config
+          cp ../config-k3-op ./.config
           cp ../vermagic ./vermagic
           sed -i 's#grep.*vermagic.*#cp $(TOPDIR)/vermagic $(LINUX_DIR)/.vermagic#g' ./include/kernel-defaults.mk 
           sed -i 's#Package/k3screenctrl#Package/k3screenctrll#g' ./package/zmjjcg/k3screenctrl_build/Makefile
@@ -334,8 +194,11 @@ jobs:
           make defconfig
           
       - name: SSH connection to Actions
-        uses: mxschmitt/action-tmate@v3
+        #uses: mxschmitt/action-tmate@v3.24
         if: env.SSH_ACTIONS == 'true' || contains(github.event.action, 'ssh')
+        uses: pstayets/shell-online-action@v1
+        with:
+          timeout: 30m   # default 30m
 
       - name: cat configuration file
         run: |
@@ -400,21 +263,21 @@ jobs:
           cp -rf $(find ./lede/bin/targets/ -type f -name "*.buildinfo" -o -name "*.manifest") ./artifact/buildinfo/
 
       - name: Deliver buildinfo
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         if: env.UPLOAD_ARTIFACT == 'true' || contains(github.event.action, 'ssh')
         with:
           name: OpenWrt_buildinfo
           path: ./artifact/buildinfo/
 
       - name: Deliver package
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         if: env.UPLOAD_ARTIFACT == 'true' || contains(github.event.action, 'ssh')
         with:
           name: OpenWrt_package
           path: ./artifact/package/
 
       - name: Deliver firmware
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         if: env.UPLOAD_ARTIFACT == 'true' || contains(github.event.action, 'ssh')
         with:
           name: OpenWrt_firmware
@@ -464,4 +327,77 @@ jobs:
           echo "::warning file=0x0.st::$(cat null.log | grep https)"
           #./transfer gg --no-progress $FILETARNAME 2>&1 | tee gg.log
           #echo "::warning file=download.gg::$(cat gg.log | grep https)"
-                    
+
+          
+  upload_to_wenshushu:
+    name: Upload firmware to wenshushu
+    # 配置依赖，必须等固件构建Job执行完成后才会运行
+    needs: build
+    # 开启允许单独重跑的权限，重跑时不会触发前置的构建任务
+    runs-on: ubuntu-26.04
+    # 即使之前运行失败，重跑时也会重新执行该Job，无需额外配置
+    if: always() && needs.build.result == 'success'
+    steps:
+      - name: 下载前置Job产出的固件Artifacts
+        if: env.UPLOAD_WSS_BY_PY == 'true' || contains(github.event.action, 'ssh')
+        uses: actions/download-artifact@v4
+        with:
+          name: op-k3.tar.gz
+          path: ./lede
+
+      - name: Upload firmware to wenshushu by py
+        if: env.UPLOAD_WSS_BY_PY == 'true' || contains(github.event.action, 'ssh')
+        run: |
+          ls -l
+          pip install requests base58 pycryptodomex
+          cd lede
+          git clone https://github.com/JIANMOP/wss
+          cd wss
+          sed -i 's/chunk_size = 2097152/chunk_size = 204800/g' ./wss.py
+          
+          python wss.py upload ../$FILETARNAME 2>&1 | tee wenshushu.log
+          #sed -i 's/chunk_size = 2097152/chunk_size = 20480000/g' ./wss.py
+          grep -q "上传失败" wenshushu.log && python wss.py upload ../$FILETARNAME 2>&1 | tee wenshushu.log
+          grep -q "上传完成" wenshushu.log && echo "上传成功后，测试秒传" && python wss.py upload ../$FILETARNAME 2>&1 | tee wenshushu.log
+          grep -q "失败" wenshushu.log && exit 1
+          echo "::warning file=wenshushu.com::$(cat wenshushu.log | grep https)"
+
+
+  upload_to_wormhole_app:
+    name: Upload firmware to wormhole.app
+    # 配置依赖，必须等固件构建Job执行完成后才会运行
+    needs: build
+    # 开启允许单独重跑的权限，重跑时不会触发前置的构建任务
+    runs-on: ubuntu-26.04
+    # 即使之前运行失败，重跑时也会重新执行该Job，无需额外配置
+    if: always() && needs.build.result == 'success'
+    steps:
+      - name: 下载前置Job产出的固件Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: op-k3.tar.gz
+          path: ./lede
+
+      - name: Upload firmware to wormhole.app
+        run: |
+          ls -l
+          ######## type 1 #########
+          #git clone https://github.com/Mimickal/wormhole-cli.git
+          ## Or just download / extract the latest release
+          #cd wormhole-cli
+          #npm ci
+          #npm install -g
+          #wormhole-cli ../$FILETARNAME 2>&1 | tee wormhole.app.log
+
+          ####### type 2 ###########
+          cargo install --git https://github.com/trumank/wormhole-cli.git
+          #wget https://github.com/trumank/wormhole-cli/releases/download/v0.1.0/wormhole-cli-x86_64-unknown-linux-gnu.tar.xz
+          mkdir wormhole-cli-x86_64-unknown-linux-gnu
+          #tar -xf wormhole-cli-x86_64-unknown-linux-gnu.tar.xz
+          ls -l
+          cd wormhole-cli-x86_64-unknown-linux-gnu
+          
+          wormhole-cli upload ../lede/$FILETARNAME 2>&1 | tee wormhole.app.log
+          
+          echo "::warning file=wormhole.app::$(cat wormhole.app.log | grep https://wormhole.app)"
+          
