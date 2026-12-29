@@ -341,11 +341,11 @@ jobs:
           #sed -i 's/# CONFIG_PACKAGE_luci-app-passwall2_INCLUDE_Shadowsocks_Rust_Client is not set/CONFIG_PACKAGE_luci-app-passwall2_INCLUDE_Shadowsocks_Rust_Client=y/g' ./config-k3
           #sed -i 's/# CONFIG_PACKAGE_luci-app-passwall2_INCLUDE_Shadowsocks_Rust_Server is not set/CONFIG_PACKAGE_luci-app-passwall2_INCLUDE_Shadowsocks_Rust_Server=y/g' ./config-k3
           
-          echo 'CONFIG_PACKAGE_shadowsocks-rust-sslocal=m' >> ./config-k3
-          echo 'CONFIG_PACKAGE_shadowsocks-rust-ssmanager=m' >> ./config-k3
-          echo 'CONFIG_PACKAGE_shadowsocks-rust-ssserver=m' >> ./config-k3
-          echo 'CONFIG_PACKAGE_shadowsocks-rust-ssservice=m' >> ./config-k3
-          echo 'CONFIG_PACKAGE_shadowsocks-rust-ssurl=m' >> ./config-k3
+          #echo 'CONFIG_PACKAGE_shadowsocks-rust-sslocal=m' >> ./config-k3
+          #echo 'CONFIG_PACKAGE_shadowsocks-rust-ssmanager=m' >> ./config-k3
+          #echo 'CONFIG_PACKAGE_shadowsocks-rust-ssserver=m' >> ./config-k3
+          #echo 'CONFIG_PACKAGE_shadowsocks-rust-ssservice=m' >> ./config-k3
+          #echo 'CONFIG_PACKAGE_shadowsocks-rust-ssurl=m' >> ./config-k3
 
           ########## add luci-app-passwall end
 
