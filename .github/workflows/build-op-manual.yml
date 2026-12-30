@@ -573,6 +573,13 @@ jobs:
             ' #endif' \
             > ./package/lean/k3screenctrl/patches/001-fix-syslog_setup-prototype.patch
 
+          # ---- fix wol for GCC 15+: getcwd() 声明补全原型 ----
+          WOL_MK=$(find ./feeds ./package -path '*/wol/Makefile' 2>/dev/null | head -n1)
+          echo "patching $WOL_MK"
+          sed -i \
+              -e '/BuildPackage/i CONFIGURE_ARGS += --disable-nls jm_cv_func_working_malloc=yes jm_cv_func_working_realloc=yes' \
+              -e '/BuildPackage/i TARGET_CFLAGS += -std=gnu11' \
+              "$WOL_MK"
 
 
           
