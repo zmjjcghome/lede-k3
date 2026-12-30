@@ -557,6 +557,24 @@ jobs:
           #### fix mosdns 5.3.4 hash verify failed, skip verification start
           sed -i 's#PKG_HASH:=f4bfe53a63980698addb0505d706422e66df2ea44860bfc52dd8b837b3dc1c5c#PKG_HASH:=skip#g' ./package/zmjjcg/helloworld/mosdns/Makefile
           #### fix mosdns 5.3.4 hash verify failed, skip verification end
+
+          # ---- fix k3screenctrl for GCC 15+: syslog_setup() 声明补全原型 ----
+          mkdir -p ./package/lean/k3screenctrl/patches
+          printf '%s\n' \
+            '--- a/src/logging.h' \
+            '+++ b/src/logging.h' \
+            '@@ -5,6 +5,6 @@' \
+            ' ' \
+            ' #define LOG_IDENT "K3Screen"' \
+            ' ' \
+            '-void syslog_setup();' \
+            '+void syslog_setup(int print_stderr);' \
+            ' void syslog_stop();' \
+            ' #endif' \
+            > ./package/lean/k3screenctrl/patches/001-fix-syslog_setup-prototype.patch
+
+
+
           
           ./scripts/feeds install -a
           cp ../config-k3 ./.config
